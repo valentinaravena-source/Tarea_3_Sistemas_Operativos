@@ -51,3 +51,55 @@ void ocupar_bloque(int b, int id) {
     mapa[b] = id;
     bloques_libres--;
 }
+
+
+void liberar_bloque(int b) {
+    mapa[b] = LIBRE;
+    siguiente[b] = FIN;
+    bloques_libres++;
+}
+
+
+// el primer bloque libre desde el bloque desde en adelante, o -1 si no queda ninguno
+int buscar_libre(int desde) {
+
+
+
+    for (int i = desde; i < total_bloques; i++) {
+
+        if (mapa[i] == LIBRE) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+
+
+
+// para contigua. busca el primer lugar donde haya esa cantidad de bloques libres seguidos
+// y devuelve donde empieza, o -1 si no hay ninguno
+int buscar_hueco(int cuantos) {
+    int seguidos = 0;
+
+
+
+    for (int i = 0; i < total_bloques; i++) {
+
+        if (mapa[i] == LIBRE) {
+            seguidos++;
+        }
+
+
+        else {
+            seguidos = 0;
+        }
+
+
+        if (seguidos == cuantos) {
+            return i - cuantos + 1;
+            // i es el ultimo bloque del hueco, le resto para llegar al primero
+        }
+    }
+    return -1;
+}
