@@ -248,3 +248,28 @@ int pedir_por_teclado(void) {
     }
     return 0;
 }
+
+
+
+
+// lo que depende de mas de un dato. devuelve -1 si algo no calza
+int revisar_datos(void) {
+
+
+    if (datos.min_kb > datos.max_kb) {
+        printf("Error: el tamano minimo de los archivos no puede ser mayor que el maximo\n");
+        return -1;
+    }
+
+    if (datos.bloque_kb > datos.disco_mb * 1024) {
+        printf("Error: un bloque no puede ser mas grande que el disco\n");
+        return -1;
+    }
+
+
+    if (datos.disco_mb * 1024 / datos.bloque_kb > MAX_BLOQUES) {
+        printf("Error: el disco tendria mas de %d bloques, usa un disco mas chico o bloques mas grandes\n", MAX_BLOQUES);
+        return -1;
+    }
+    return 0;
+}
