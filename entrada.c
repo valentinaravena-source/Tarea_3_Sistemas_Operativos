@@ -74,3 +74,95 @@ char *nombre_mecanismo(int mecanismo) {
     }
     return "indexada";
 }
+
+
+void mostrar_uso(char *programa) {
+    printf("Uso: %s disco_MB bloque_KB mecanismo min_KB max_KB [semilla] [ms_por_segundo]\n", programa);
+    printf("  mecanismo: contigua, enlazada o indexada\n");
+    printf("  min_KB y max_KB: entre que tamanos se crean los archivos\n");
+    printf("  semilla: opcional, para repetir la misma simulacion\n");
+    printf("  ms_por_segundo: opcional, cuanto dura cada segundo, 1000 es tiempo real y 0 corre de una\n");
+    printf("Ejemplo: %s 2 4 contigua 20 200\n", programa);
+    printf("Sin argumentos el programa pregunta los datos por teclado\n");
+}
+
+
+
+
+// devuelve 0 si todo esta bien y -1 si algun argumento esta malo
+int leer_argumentos(int argc, char *argv[]) {
+
+    if (argc < 6 || argc > 8) {
+        printf("Error: la cantidad de argumentos no es la correcta\n");
+        return -1;
+    }
+    int errores = 0;
+
+
+    if (leer_numero(argv[1], 1, MAX_DISCO_MB, &datos.disco_mb) != 0) {
+        printf("Error: el tamano del disco tiene que ser un numero entre 1 y %d MB\n", MAX_DISCO_MB);
+        errores++;
+    }
+
+    if (leer_numero(argv[2], 1, MAX_BLOQUE_KB, &datos.bloque_kb) != 0) {
+        printf("Error: el tamano del bloque tiene que ser un numero entre 1 y %d KB\n", MAX_BLOQUE_KB);
+        errores++;
+    }
+    datos.mecanismo = leer_mecanismo(argv[3]);
+
+
+
+    if (datos.mecanismo == -1) {
+        printf("Error: el mecanismo tiene que ser contigua, enlazada o indexada\n");
+        errores++;
+    }
+
+
+    if (leer_numero(argv[4], 1, MAX_ARCHIVO_KB, &datos.min_kb) != 0) {
+        printf("Error: el tamano minimo de los archivos tiene que ser un numero entre 1 y %d KB\n", MAX_ARCHIVO_KB);
+        errores++;
+    }
+
+
+    if (leer_numero(argv[5], 1, MAX_ARCHIVO_KB, &datos.max_kb) != 0) {
+        printf("Error: el tamano maximo de los archivos tiene que ser un numero entre 1 y %d KB\n", MAX_ARCHIVO_KB);
+        errores++;
+    }
+
+    long numero = 0;
+
+
+    if (argc >= 7) {
+
+
+
+
+        if (leer_numero(argv[6], 0, 2147483647, &numero) != 0) {
+            printf("Error: la semilla tiene que ser un numero entero, 0 o mayor\n");
+            errores++;
+        }
+        datos.semilla = numero;
+    }
+
+
+
+
+
+    if (argc == 8) {
+
+
+        if (leer_numero(argv[7], 0, 60000, &numero) != 0) {
+            printf("Error: ms_por_segundo tiene que ser un numero entre 0 y 60000\n");
+            errores++;
+        }
+        datos.ms_por_segundo = numero;
+    }
+
+
+
+
+    if (errores > 0) {
+        return -1;
+    }
+    return 0;
+}
