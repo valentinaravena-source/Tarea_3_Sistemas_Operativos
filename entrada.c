@@ -166,3 +166,85 @@ int leer_argumentos(int argc, char *argv[]) {
     }
     return 0;
 }
+
+
+
+
+// pregunta hasta que le respondan un numero que sirva. devuelve -1 si se acaba la entrada
+int pedir_numero(char *pregunta, long min, long max, long *numero) {
+    char linea[100];
+
+
+
+    while (1) {
+        printf("%s", pregunta);
+        fflush(stdout);
+
+
+
+
+
+        if (fgets(linea, 100, stdin) == NULL) {
+            return -1;
+            // fgets devuelve NULL si se acabo la entrada o si llego un ctrl c
+        }
+
+        if (leer_numero(linea, min, max, numero) == 0) {
+            return 0;
+        }
+        printf("  eso no sirve, tiene que ser un numero entre %ld y %ld\n", min, max);
+    }
+}
+
+
+int pedir_por_teclado(void) {
+    printf("Simulador de asignacion de archivos, ingresa los datos\n");
+
+
+    if (pedir_numero("Tamano del disco en MB: ", 1, MAX_DISCO_MB, &datos.disco_mb) != 0) {
+        return -1;
+    }
+
+    if (pedir_numero("Tamano de cada bloque en KB: ", 1, MAX_BLOQUE_KB, &datos.bloque_kb) != 0) {
+        return -1;
+    }
+
+    char linea[100];
+    datos.mecanismo = -1;
+
+    while (datos.mecanismo == -1) {
+        printf("Mecanismo, contigua enlazada o indexada: ");
+        fflush(stdout);
+
+        if (fgets(linea, 100, stdin) == NULL) {
+            return -1;
+        }
+        linea[strcspn(linea, "\n")] = '\0';
+        // le saco el salto de linea para poder compararlo
+        datos.mecanismo = leer_mecanismo(linea);
+
+
+
+
+
+        if (datos.mecanismo == -1) {
+            printf("  eso no sirve, escribe contigua, enlazada o indexada\n");
+        }
+    }
+
+
+
+
+
+    if (pedir_numero("Tamano minimo de los archivos en KB: ", 1, MAX_ARCHIVO_KB, &datos.min_kb) != 0) {
+        return -1;
+    }
+
+
+
+
+    if (pedir_numero("Tamano maximo de los archivos en KB: ", 1, MAX_ARCHIVO_KB, &datos.max_kb) != 0) {
+        return -1;
+    }
+    return 0;
+}
