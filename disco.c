@@ -1,6 +1,6 @@
 #include "simulador.h"
 
-// aqui esta el disco. es un arreglo con un numero por cada bloque: si el numero es "libre" el bloque esta desocupado, y si no es el id del archivo que lo esta usando
+// aqui esta el disco. es un arreglo con un numero por cada bloque, si el numero es "libre" el bloque esta desocupado, y si no es el id del archivo que lo esta usando
 
 
 #define ANCHO 64
@@ -11,7 +11,7 @@
 
 int *mapa = NULL;
 int *siguiente = NULL;
-// siguiente solo se usa en enlazada, es el numero del bloque que viene despues
+// siguente solo se usa en enlazada, es el numero del bloque que viene despues
 int total_bloques = 0;
 long tam_bloque = 0;
 // en bytes
@@ -60,7 +60,7 @@ void liberar_bloque(int b) {
 }
 
 
-// el primer bloque libre desde el bloque desde en adelante, o -1 si no queda ninguno
+// el primer blque libre desde el bloque desde en adelante, o -1 si no queda ninguno
 int buscar_libre(int desde) {
 
 
@@ -102,4 +102,101 @@ int buscar_hueco(int cuantos) {
         }
     }
     return -1;
+}
+
+
+
+//   cuenta cuantos hay y el largo del mas grande
+void contar_huecos(int *huecos, int *mayor) {
+    int cuantos = 0;
+    int mas_grande = 0;
+    int largo = 0;
+
+
+
+
+
+    for (int i = 0; i < total_bloques; i++) {
+
+        if (mapa[i] == LIBRE) {
+
+            if (largo == 0) {
+                cuantos++;
+                // aqui empieza un hueco nuevo
+            }
+            largo++;
+
+
+
+
+
+            if (largo > mas_grande) {
+                mas_grande = largo;
+            }
+        }
+
+
+        else {
+            largo = 0;
+        }
+    }
+    *huecos = cuantos;
+    *mayor = mas_grande;
+}
+
+
+// la fragmentacion externa es que parte del espacio libre queda fuera del hueco mas grande.
+// si todo lo libre esta junto da 0, y mientras mas repartido este mas sube
+double fragmentacion_externa(void) {
+    int huecos;
+    int mayor;
+
+
+    if (bloques_libres == 0) {
+        return 0.0;
+    }
+    contar_huecos(&huecos, &mayor);
+    return 100.0 * (bloques_libres - mayor) / bloques_libres;
+}
+
+
+
+// cada archivo se dibuja con una letra, el 1 es la A, el 2 la B y despues de la Z vuelve a la A
+void dibujar_disco(void) {
+
+
+
+
+
+    if (total_bloques > MAX_DIBUJO) {
+        printf("  el disco tiene %d bloques, son demasiados para dibujarlo\n", total_bloques);
+        return;
+    }
+    printf("  mapa del disco, el punto es un bloque libre y cada letra es un archivo\n");
+
+    for (int i = 0; i < total_bloques; i++) {
+
+        if (i % ANCHO == 0) {
+            printf("  %5d  ", i);
+        }
+
+
+
+        if (mapa[i] == LIBRE) {
+            printf(".");
+        }
+
+
+        else {
+            printf("%c", 'A' + (mapa[i] - 1) % 26);
+        }
+
+
+
+
+
+        if (i % ANCHO == ANCHO - 1 || i == total_bloques - 1) {
+            printf("\n");
+        }
+    }
 }
