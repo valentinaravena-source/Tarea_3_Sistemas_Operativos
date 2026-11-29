@@ -21,3 +21,28 @@ void abrir_registro(void) {
     }
     fprintf(registro, "segundo evento libres huecos hueco_mayor fragmentacion\n");
 }
+
+
+// se llama cada vez que el disco cambia, o sea despues de crear o eliminar un archivo
+void anotar_fragmentacion(int segundo, char *evento) {
+    int huecos;
+    int mayor;
+    contar_huecos(&huecos, &mayor);
+    double frag = fragmentacion_externa();
+
+    est.mediciones++;
+    est.suma_fragmentacion = est.suma_fragmentacion + frag;
+
+
+
+
+    if (frag > est.max_fragmentacion) {
+        est.max_fragmentacion = frag;
+    }
+
+    printf("         libres: %d, huecos: %d, hueco mayor: %d, fragmentacion externa: %.1f %%\n", bloques_libres, huecos, mayor, frag);
+
+    if (registro != NULL) {
+        fprintf(registro, "%d %s %d %d %d %.1f\n", segundo, evento, bloques_libres, huecos, mayor, frag);
+    }
+}
