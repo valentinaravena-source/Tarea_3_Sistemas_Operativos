@@ -53,3 +53,67 @@ void eliminar_uno(int segundo) {
     est.eliminados++;
     anotar_fragmentacion(segundo, "eliminar");
 }
+
+
+void acceder_uno(int segundo) {
+
+
+
+
+    if (cuantos_archivos == 0) {
+        printf("[%4d s] ACCESO, no hay archivos en el disco\n", segundo);
+        return;
+    }
+    int pos = rand() % cuantos_archivos;
+    long posicion = rand() % archivos[pos].tam;
+    int accesos = acceder_archivo(pos, posicion, segundo);
+    est.busquedas++;
+    est.accesos_totales = est.accesos_totales + accesos;
+}
+
+
+
+void mostrar_estado(int segundo) {
+    printf("\n------ estado del disco en el segundo %d ------\n", segundo);
+    dibujar_disco();
+    mostrar_archivos();
+    printf("\n");
+}
+
+
+
+// devuelve por que termino y deja en segundo hasta donde llego
+int simular(int *segundo) {
+    int motivo = 0;
+    *segundo = 0;
+
+
+    while (motivo == 0) {
+        dormir_ms(datos.ms_por_segundo);
+
+
+
+        if (llego_ctrl_c == 1) {
+            motivo = CTRL_C;
+            break;
+        }
+        *segundo = *segundo + 1;
+
+        // primero se elimina y al final se crea, asi el archivo nuevo puede usar lo que se libero
+        if (*segundo >= 30 && *segundo % 5 == 0) {
+            eliminar_uno(*segundo);
+            acceder_uno(*segundo);
+        }
+
+
+        if (*segundo % 2 == 0) {
+            motivo = crear_uno(*segundo);
+        }
+
+        if (motivo == 0 && *segundo % 10 == 0) {
+            mostrar_estado(*segundo);
+        }
+        fflush(stdout);
+    }
+    return motivo;
+}
