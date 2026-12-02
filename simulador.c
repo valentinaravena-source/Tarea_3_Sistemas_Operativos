@@ -117,3 +117,98 @@ int simular(int *segundo) {
     }
     return motivo;
 }
+
+
+
+
+
+int main(int argc, char *argv[]) {
+    // uso sigaction sin SA_RESTART para que el ctrl c tambien corte el nanosleep y el fgets
+    struct sigaction config_senal;
+    memset(&config_senal, 0, sizeof(config_senal));
+    config_senal.sa_handler = manejar_ctrl_c;
+    sigemptyset(&config_senal.sa_mask);
+    config_senal.sa_flags = 0;
+    sigaction(SIGINT, &config_senal, NULL);
+
+    // primero los valores por defecto, despues los argumentos los pueden cambiar
+    datos.semilla = time(NULL);
+    datos.ms_por_segundo = 1000;
+
+    if (argc == 1) {
+
+
+
+
+        if (pedir_por_teclado() != 0) {
+            printf("\nNo se ingresaron todos los datos\n");
+
+            if (llego_ctrl_c == 1) {
+                return 130;
+            }
+            return 1;
+        }
+    }
+
+
+
+    else {
+
+        if (leer_argumentos(argc, argv) != 0) {
+            printf("\n");
+            mostrar_uso(argv[0]);
+            return 1;
+        }
+    }
+
+
+    if (revisar_datos() != 0) {
+        return 1;
+    }
+    srand(datos.semilla);
+
+
+
+
+    if (crear_disco() != 0) {
+        printf("Error: no hay memoria para un disco de ese tamano\n");
+        borrar_disco();
+        return 1;
+    }
+    abrir_registro();
+
+    printf("\n=== Simulador de asignacion de archivos ===\n");
+    printf("Disco de %ld MB con bloques de %ld KB, %d bloques en total\n", datos.disco_mb, datos.bloque_kb, total_bloques);
+    printf("Mecanismo: %s\n", nombre_mecanismo(datos.mecanismo));
+
+    if (datos.mecanismo == ENLAZADA) {
+        printf("En cada bloque caben %ld bytes de datos y %d del puntero al siguiente\n", bytes_por_bloque(), TAM_PUNTERO);
+    }
+
+    if (datos.mecanismo == INDEXADA) {
+        printf("En cada bloque indice caben %d punteros a bloques de datos\n", punteros_por_indice());
+    }
+    printf("Archivos de %ld a %ld KB, semilla %u\n", datos.min_kb, datos.max_kb, datos.semilla);
+    printf("Se crea un archivo cada 2 segundos, y desde el segundo 30 cada 5 segundos se elimina uno y se lee otro\n");
+    printf("Con Ctrl+C se detiene\n\n");
+    fflush(stdout);
+
+    int segundo;
+    int motivo = simular(&segundo);
+
+    mostrar_estado(segundo);
+    mostrar_estadisticas(motivo, segundo);
+
+    cerrar_registro();
+    borrar_archivos();
+    borrar_disco();
+
+
+
+
+    if (motivo == CTRL_C) {
+        return 130;
+        // el codigo de salida de siempre cuando algo se corta con ctrl c
+    }
+    return 0;
+}
