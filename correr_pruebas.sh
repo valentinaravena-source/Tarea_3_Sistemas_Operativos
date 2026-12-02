@@ -158,3 +158,97 @@ probar_error 100000 1 contigua 8 60;          revisar "disco con demasiados bloq
 probar_error 1 4 contigua 8 60 1 -3;          revisar "ms_por_segundo negativo" $?
 probar_error 99999999999999999999 4 contigua 8 60; revisar "numero gigante" $?
 
+echo "== Teclado y Ctrl+C (estas van en tiempo real, demoran unos segundos)"
+./simulador < pruebas/teclado_incompleto.txt > $salida
+[ $? -eq 1 ] && grep -q "No se ingresaron todos los datos" $salida
+revisar "teclado: si faltan respuestas termina con codigo 1" $?
+
+./simulador < pruebas/teclado_bueno.txt > $salida &
+pid=$!
+sleep 3
+kill -INT $pid
+wait $pid
+codigo=$?
+grep -q "Disco de 1 MB con bloques de 4 KB, 256 bloques en total" $salida && grep -q "CREAR archivo 1" $salida
+revisar "teclado: lee los datos y parte la simulacion" $?
+[ $codigo -eq 130 ] && grep -q "se detuvo con Ctrl+C" $salida && grep -q "ESTADISTICAS FINALES" $salida
+revisar "Ctrl+C: muestra las estadisticas y sale con codigo 130" $?
+
+./simulador < pruebas/teclado_con_errores.txt > $salida &
+pid=$!
+sleep 3
+kill -INT $pid
+wait $pid
+[ "$(grep -c "eso no sirve" $salida)" -eq 5 ] && grep -q "Mecanismo: enlazada" $salida
+revisar "teclado: las respuestas malas se vuelven a preguntar" $?
+
+./simulador 1 4 indexada 8 60 > $salida &
+pid=$!
+sleep 5
+kill -INT $pid
+wait $pid
+[ "$(grep -c "\] CREAR" $salida)" -eq 2 ]
+revisar "tiempo real: en 5 segundos se crean 2 archivos" $?
+
+sleep 10 | ./simulador > $salida &
+pid=$!
+sleep 1
+kill -INT $pid
+wait $pid
+codigo=$?
+[ $codigo -eq 130 ] && grep -q "No se ingresaron todos los datos" $salida
+revisar "Ctrl+C mientras pregunta los datos: no se queda pegado" $?
+
+echo "== Estres"
+malo=0
+for m in contigua enlazada indexada; do
+    ./simulador 4096 4 $m 100 20000 1 0 > $salida
+    [ $? -eq 0 ] && grep -q "el mapa calza" $salida || malo=1
+done
+[ $malo -eq 0 ]
+revisar "disco de 4 GB con mas de un millon de bloques, los 3 mecanismos" $?
+./simulador 64 1 enlazada 1 8 1 0 > $salida
+grep -q "el mapa calza" $salida && [ "$(numero_de "creados:")" -gt 10000 ]
+revisar "mas de 10.000 archivos chicos" $?
+malo=0
+for s in $(seq 1 30); do
+    for m in contigua enlazada indexada; do
+        ./simulador 2 1 $m 1 120 $s 0 > $salida
+        [ $? -eq 0 ] && grep -q "el mapa calza" $salida || malo=1
+    done
+done
+[ $malo -eq 0 ]
+revisar "90 corridas con semillas distintas, el mapa siempre calza" $?
+
+if command -v valgrind > /dev/null; then
+    echo "== Fugas de memoria con valgrind"
+    for m in contigua enlazada indexada; do
+        valgrind --leak-check=full ./simulador 2 1 $m 1 120 5 0 > /dev/null 2> $salida
+        grep -q "All heap blocks were freed" $salida && grep -q "ERROR SUMMARY: 0 errors" $salida
+        revisar "valgrind $m: 0 fugas y 0 errores" $?
+    done
+    valgrind --leak-check=full ./simulador 1 4 enlazada 8 60 > /dev/null 2> $salida &
+    pid=$!
+    sleep 6
+    kill -INT $pid
+    wait $pid
+    grep -q "All heap blocks were freed" $salida && grep -q "ERROR SUMMARY: 0 errors" $salida
+    revisar "valgrind con Ctrl+C: 0 fugas" $?
+else
+    echo "(valgrind no esta instalado, se instala con sudo apt install valgrind)"
+fi
+
+if make -s simulador_asan 2> /dev/null; then
+    echo "== Errores de memoria con AddressSanitizer"
+    malo=0
+    for m in contigua enlazada indexada; do
+        ./simulador_asan 2 1 $m 1 120 5 0 > /dev/null 2> $salida
+        [ $? -eq 0 ] && [ ! -s $salida ] || malo=1
+    done
+    [ $malo -eq 0 ]
+    revisar "AddressSanitizer: 0 errores en los 3 mecanismos" $?
+fi
+
+rm -f $salida
+echo
+echo "Pasaron: $pasaron   Fallaron: $fallaron"

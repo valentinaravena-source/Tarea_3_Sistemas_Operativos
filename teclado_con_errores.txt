@@ -1,0 +1,10 @@
+hola
+-5
+1
+0
+4
+fat32
+enlazada
+8
+60kb
+60
