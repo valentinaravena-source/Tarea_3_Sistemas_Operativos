@@ -92,3 +92,69 @@ done
 [ $malo -eq 0 ]
 revisar "enlazada e indexada nunca terminan por fragmentacion, 20 corridas" $?
 
+echo "== Las cuentas"
+malo=0
+for m in contigua enlazada indexada; do
+    ./simulador 3 2 $m 5 150 11 0 > $salida
+    creados=$(numero_de "creados:")
+    eliminados=$(numero_de "eliminados:")
+    quedaron=$(numero_de "quedaron en el disco:")
+    [ $((creados - eliminados)) -eq "$quedaron" ] || malo=1
+    [ $(($(wc -l < registro_fragmentacion.txt) - 1)) -eq $((creados + eliminados)) ] || malo=1
+done
+[ $malo -eq 0 ]
+revisar "creados menos eliminados son los que quedan, y el registro tiene una linea por cambio" $?
+# rehace la cuenta de la fragmentacion en cada linea: (libres - hueco mayor) / libres
+./simulador 1 4 contigua 8 60 1 0 > $salida
+awk -F'[:,%]' '/fragmentacion externa:/ && /libres:/ {
+    vistos++
+    libres = $2 + 0; mayor = $6 + 0; frag = $8 + 0
+    esperada = 0
+    if (libres > 0) { esperada = 100 * (libres - mayor) / libres }
+    dif = esperada - frag
+    if (dif < 0) { dif = -dif }
+    if (dif > 0.06) { malo = 1 }
+} END { if (vistos == 0) { malo = 1 } exit malo }' $salida
+revisar "la fragmentacion externa es (libres - hueco mayor) / libres en todas las mediciones" $?
+
+./simulador 2 4 contigua 8 60 42 0 > $salida
+./simulador 2 4 contigua 8 60 42 0 > pruebas/salida_temporal2.txt
+cmp -s $salida pruebas/salida_temporal2.txt
+revisar "con la misma semilla sale exactamente lo mismo" $?
+rm -f pruebas/salida_temporal2.txt
+
+echo "== Casos borde"
+./simulador 1 4 contigua 2000 3000 1 0 > $salida
+[ $? -eq 0 ] && grep -q "creados: 0" $salida
+revisar "archivos mas grandes que el disco: termina al tiro sin caerse" $?
+./simulador 1 4 contigua 1024 1024 1 0 > $salida
+grep -q "bloques ocupados: 256 de 256 (100.0 %)" $salida
+revisar "un archivo del tamano exacto del disco: queda 100 % ocupado" $?
+./simulador 1 1024 indexada 1 1 1 0 > $salida
+[ $? -eq 0 ] && grep -q " 1 bloques en total" $salida && grep -q "creados: 0" $salida
+revisar "disco de un solo bloque con indexada: no cabe ni el indice" $?
+./simulador 1 3 enlazada 5 20 1 0 > $salida
+grep -q " 341 bloques en total" $salida && grep -q "el mapa calza" $salida
+revisar "1 MB en bloques de 3 KB: 341 bloques y lo que sobra no se usa" $?
+./simulador 1 1 contigua 1 1 1 0 > $salida
+grep -q "el mapa calza" $salida
+revisar "archivos de un solo bloque" $?
+
+echo "== Errores en los argumentos"
+probar_error() {
+    ./simulador "$@" > /dev/null
+    [ $? -eq 1 ]
+}
+probar_error 1 4;                             revisar "faltan argumentos" $?
+probar_error 1 4 contigua 8 60 1 0 9;         revisar "sobran argumentos" $?
+probar_error abc 4 contigua 8 60;             revisar "el disco no es un numero" $?
+probar_error 0 4 contigua 8 60;               revisar "disco de 0 MB" $?
+probar_error 1 -4 contigua 8 60;              revisar "bloque negativo" $?
+probar_error 1 4k contigua 8 60;              revisar "numero con letras pegadas" $?
+probar_error 1 4 fat32 8 60;                  revisar "mecanismo que no existe" $?
+probar_error 1 4 contigua 60 8;               revisar "minimo mayor que el maximo" $?
+probar_error 1 2048 contigua 8 60;            revisar "bloque mas grande que el disco" $?
+probar_error 100000 1 contigua 8 60;          revisar "disco con demasiados bloques" $?
+probar_error 1 4 contigua 8 60 1 -3;          revisar "ms_por_segundo negativo" $?
+probar_error 99999999999999999999 4 contigua 8 60; revisar "numero gigante" $?
+
